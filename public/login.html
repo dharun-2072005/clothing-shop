@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Login</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; height:100vh; background: linear-gradient(135deg,#f4f7fb,#e3ebf9); }
+    #box { width:360px; background:#fff; padding:28px; border-radius:12px; box-shadow:0 15px 40px rgba(16,40,80,0.12); text-align:left; }
+    h2 { margin: 0 0 6px 0; }
+    .subtitle { margin:0 0 14px 0; color:#6a7a99; }
+    .field { display:block; margin-bottom:12px; }
+    .field span { display:block; font-size:13px; color:#6a7a99; margin-bottom:6px; }
+    input { width:100%; padding:10px; border:1px solid #d7e0ee; border-radius:8px; box-sizing:border-box; }
+    button { width:100%; margin-top:8px; }
+    .error { color:#c0392b; min-height:18px; }
+    .hint { font-size:12px; color:#6a7a99; margin-top:12px; line-height:1.6; }
+  </style>
+</head>
+<body>
+  <div id="box">
+    <h2>Sign in</h2>
+    <p class="subtitle">Admin & Employee portal</p>
+
+    <label class="field">
+      <span>Username</span>
+      <input id="username" placeholder="e.g. admin or emp">
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input id="password" type="password" placeholder="••••••••">
+    </label>
+
+    <button onclick="login()">Login</button>
+
+    <p id="msg" class="error"></p>
+
+    <p class="hint">
+      Admin: <b>admin / admin123</b><br>
+      Employee: <b>emp / emp123</b>
+    </p>
+  </div>
+
+<script>
+async function login(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+  if(!username || !password){ msg.textContent = "Enter username & password"; return; }
+
+  const res = await fetch('/login', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+
+  const data = await res.json();
+  if(data.success){
+    location.href = data.redirect;
+  } else {
+    msg.textContent = data.error || 'Login failed';
+  }
+}
+</script>
+</body>
+</html>

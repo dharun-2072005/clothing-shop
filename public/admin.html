@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <style>
+    /* --- Global Styles & Colors --- */
+    :root {
+      --color-primary: #1e3a8a; /* Dark Blue */
+      --color-secondary: #06b6d4; /* Bright Cyan (Accent) */
+      --color-background: #f8fafc; /* Very Light Gray */
+      --color-surface: #ffffff; /* White for cards */
+      --color-text: #1f2937; /* Dark Gray for text */
+      --color-text-muted: #6b7280; /* Lighter Gray for muted text */
+      --color-success: #10b981; /* Green */
+      --color-warning: #f59e0b; /* Yellow/Orange */
+      --color-danger: #ef4444; /* Red */
+      --border-radius: 8px;
+      --shadow-light: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      --shadow-medium: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      background-color: var(--color-background);
+      color: var(--color-text);
+      line-height: 1.6;
+    }
+    a { text-decoration: none; color: var(--color-primary); }
+
+    /* --- Layout --- */
+    .page {
+      padding: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    section {
+      margin-bottom: 20px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* --- Typography & Helpers --- */
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      margin-bottom: 4px;
+    }
+    h1 { font-size: 1.8rem; margin: 0 0 5px 0; }
+    h2 { font-size: 2.5rem; margin: 0 0 5px 0; font-weight: 700; }
+    h3 { font-size: 1.2rem; margin: 0; font-weight: 600; }
+    .subtitle { font-size: 0.9rem; color: var(--color-text-muted); margin: 0; }
+    .muted { color: var(--color-text-muted); font-size: 0.9rem; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background-color: var(--color-background);
+      border: 1px solid #e5e7eb;
+    }
+    .pill.muted { background-color: #f3f4f6; color: #9ca3af; border: none; }
+    .empty {
+      text-align: center;
+      padding: 30px;
+      color: var(--color-text-muted);
+      font-style: italic;
+    }
+
+    /* --- Buttons --- */
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+    .secondary {
+      background-color: var(--color-secondary);
+      color: var(--color-surface);
+    }
+    .secondary:hover {
+      background-color: #0891b2; /* Darker Cyan */
+      box-shadow: var(--shadow-light);
+    }
+    .ghost {
+      background: transparent;
+      color: var(--color-text);
+      border: 1px solid #e5e7eb;
+    }
+    .ghost:hover {
+      background-color: #f3f4f6;
+    }
+    .danger {
+      background-color: var(--color-danger);
+      color: var(--color-surface);
+    }
+    .danger.ghost {
+      color: var(--color-danger);
+      border-color: var(--color-danger);
+    }
+
+    /* --- Topbar & Actions --- */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 30px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .actions button {
+      margin-left: 10px;
+    }
+    @media (max-width: 768px) {
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .actions { margin-top: 15px; }
+      .actions button { margin: 5px 10px 5px 0; }
+    }
+
+    /* --- Stat Cards --- */
+    .stat-card {
+      background-color: var(--color-surface);
+      padding: 20px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow-light);
+      border-left: 5px solid var(--color-primary);
+      transition: transform 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-medium);
+    }
+    .stat-card.warning { border-left-color: var(--color-warning); }
+    .stat-card h2 { color: var(--color-primary); }
+    .stat-card.warning h2 { color: var(--color-warning); }
+
+    /* --- General Card Styles --- */
+    .card {
+      background-color: var(--color-surface);
+      padding: 20px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow-light);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #f3f4f6;
+      padding-bottom: 10px;
+    }
+    .card-head .legend {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* --- List/Bar Chart (Top Movers) --- */
+    .list { padding: 0; }
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dashed #f3f4f6;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-title { font-weight: 500; }
+    .list-sub { font-size: 0.8rem; color: var(--color-text-muted); }
+    .list-meta span {
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+      margin-left: 10px;
+    }
+    
+    /* Bar chart styling for Top Movers */
+    .bar {
+      flex-basis: 35%; /* Control width of the bar area */
+      height: 20px;
+      background-color: #e5e7eb;
+      border-radius: 4px;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      background-color: var(--color-secondary);
+      border-radius: 4px;
+      transition: width 0.5s ease-out;
+    }
+    .bar-label {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-surface); /* White label on the cyan bar */
+      text-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+      z-index: 1;
+    }
+    /* Fallback label color for short bars if the white is illegible */
+    .bar-fill[style*="width: 0%"] + .bar-label,
+    .bar-fill[style*="width: 1%"] + .bar-label,
+    .bar-fill[style*="width: 2%"] + .bar-label,
+    .bar-fill[style*="width: 3%"] + .bar-label,
+    .bar-fill[style*="width: 4%"] + .bar-label,
+    .bar-fill[style*="width: 5%"] + .bar-label {
+      color: var(--color-text);
+      text-shadow: none;
+      left: 5px;
+      right: auto;
+    }
+
+    /* --- Table Styles --- */
+    .table-wrapper {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate; 
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+    thead th {
+      background-color: #f9fafb;
+      text-align: left;
+      padding: 12px 15px;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    tbody tr {
+      border-bottom: 1px solid #e5e7eb;
+    }
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+    td {
+      padding: 12px 15px;
+      vertical-align: middle;
+    }
+    td svg {
+      cursor: pointer;
+    }
+    .cell-input {
+      border: 1px solid transparent;
+      padding: 5px;
+      border-radius: 4px;
+      width: 100%;
+      font-size: inherit;
+      transition: border-color 0.2s;
+    }
+    .cell-input:focus {
+      border-color: var(--color-secondary);
+      outline: none;
+      background-color: #f0f9ff;
+    }
+
+    /* --- Popup (Modal) Styles --- */
+    #popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      display: none; /* Hidden by default in JS */
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    #popup-card {
+      background-color: var(--color-surface);
+      padding: 30px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow-medium);
+      max-width: 90%;
+      text-align: center;
+    }
+    #popupBarcode {
+      margin-bottom: 20px;
+      width: 320px;
+      height: 140px;
+    }
+    #popupShort {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-text);
+      margin-bottom: 20px;
+    }
+    .popup-actions button {
+      margin: 0 5px;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Inventory Dashboard</h1>
+      <p class="subtitle">Manage products, print barcodes, and stay on top of stock.</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="location.href='/camera-scan'">Scanner</button>
+      <button class="ghost" onclick="location.href='/stock-history'">Stock History</button>
+      <button class="secondary" onclick="location.href='/add-product'">Add Product</button>
+      <button class="danger ghost" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+    <section class="grid-4">
+    <div class="stat-card">
+      <p class="eyebrow">Today</p>
+      <h2 id="metric-sales">0</h2>
+      <p class="muted">Items sold</p>
+    </div>
+    <div class="stat-card">
+      <p class="eyebrow">Today Revenue</p>
+      <h2 id="metric-revenue">₹0</h2>
+      <p class="muted">Gross sales</p>
+      <p class="muted" style="color: var(--color-success); font-weight: 600;">+5% vs Yesterday</p>
+    </div>
+    <div class="stat-card">
+      <p class="eyebrow">Unique Items</p>
+      <h2 id="metric-unique">0</h2>
+      <p class="muted">Products sold today</p>
+    </div>
+    <div class="stat-card warning">
+      <p class="eyebrow">Low Stock</p>
+      <h2 id="metric-low">0</h2>
+      <p class="muted">Items below threshold</p>
+    </div>
+  </section>
+
+    <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Performance</p>
+        <h3>Weekly Sales Trend</h3>
+      </div>
+      <div class="legend">
+        <span class="pill" style="background-color: var(--color-secondary); color: white;">This Week</span>
+        <span class="pill muted">Last Week</span>
+      </div>
+    </div>
+    <div>
+      <canvas id="salesChart" height="100"></canvas>
+    </div>
+  </section>
+
+    <section class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Top Movers</p>
+          <h3>Best sellers (Quantity)</h3>
+        </div>
+      </div>
+      <div id="top-products" class="list"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Recent Sales</p>
+          <h3>Latest tickets</h3>
+        </div>
+      </div>
+      <div id="recent-sales" class="list"></div>
+    </div>
+  </section>
+
+    <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Products</p>
+        <h3>All items in inventory</h3>
+      </div>
+      <div class="legend">
+        <span class="pill">Edit inline & save</span>
+        <span class="pill muted">Click barcode to preview</span>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Barcode</th><th>Code</th><th>Short Code</th><th>Name</th><th>Size</th><th>Price</th><th>Qty</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="body"></tbody>
+              </table>
+    </div>
+  </section>
+</div>
+
+<div id="popup" onclick="hidePopup()">
+  <div id="popup-card" onclick="event.stopPropagation()">
+    <svg id="popupBarcode" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="popupShort"></div>
+    <div class="popup-actions">
+      <button class="secondary" onclick="printPopupBarcode()">Print</button>
+      <button class="ghost" onclick="downloadPopupBarcode()">Download</button>
+      <button class="danger ghost" onclick="hidePopup()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<script>
+let ACTIVE_CODE = '', ACTIVE_SHORT = '';
+let salesChartInstance = null;
+
+/* Utility: safe JSON fetch */
+async function safeFetchJson(url, options){
+  try {
+    const res = await fetch(url, options);
+    if(!res.ok) {
+      const text = await res.text().catch(()=>'');
+      throw new Error(`HTTP ${res.status} ${res.statusText} ${text ? '- ' + text : ''}`);
+    }
+    return await res.json();
+  } catch (err) {
+    console.error('Fetch error', url, err);
+    return { error: err.message || String(err) };
+  }
+}
+
+// --- Product Table Load ---
+async function load(){
+  const d = await safeFetchJson('/products');
+  if (d.error) {
+    document.getElementById('body').innerHTML = `<tr><td colspan="9" class="empty">Failed to load products: ${d.error}</td></tr>`;
+    return;
+  }
+  const products = Array.isArray(d.products) ? d.products : [];
+  const body = document.getElementById('body');
+  body.innerHTML = '';
+  products.forEach(p => {
+    // ensure id is safe for an element id (prefix with b_)
+    const svgId = `b_${p.id}`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.id}</td>
+      <td><svg id="${svgId}" xmlns="http://www.w3.org/2000/svg"></svg></td>
+      <td><input class="cell-input" data-f="product_code" value="${escapeHtml(p.product_code||'')}"></td>
+      <td><input class="cell-input" data-f="short_code" value="${escapeHtml(p.short_code||'')}"></td>
+      <td><input class="cell-input" data-f="name" value="${escapeHtml(p.name||'')}"></td>
+      <td><input class="cell-input" data-f="size" value="${escapeHtml(p.size||'')}"></td>
+      <td><input class="cell-input" type="number" data-f="price" value="${Number(p.price||0)}"></td>
+      <td><input class="cell-input" type="number" data-f="quantity" value="${Number(p.quantity||0)}"></td>
+      <td><button class="secondary" onclick="save(${p.id}, this)">Save</button> <button class="danger ghost" onclick="del(${p.id})">Delete</button></td>
+    `;
+    body.appendChild(tr);
+    // Render barcode safely
+    try {
+      const svgElement = document.getElementById(svgId);
+      if (svgElement) {
+        JsBarcode(svgElement, String(p.product_code || ''), { width:1.6, height:42, displayValue:true });
+        svgElement.style.cursor = 'pointer';
+        svgElement.addEventListener('click', ()=> showPopup(String(p.product_code||''), p.short_code || ''));
+      }
+    } catch (err) {
+      console.warn('JsBarcode render failed for', p.id, err);
+    }
+  });
+}
+
+// --- Popup Functions ---
+function showPopup(code, short){
+  ACTIVE_CODE = String(code || '');
+  ACTIVE_SHORT = short || '';
+  // render into existing popup SVG
+  const popupSvg = document.getElementById('popupBarcode');
+  if (popupSvg) {
+    // clear previous children
+    while (popupSvg.firstChild) popupSvg.removeChild(popupSvg.firstChild);
+    try {
+      JsBarcode(popupSvg, ACTIVE_CODE, { width:2.4, height:110, displayValue:true });
+    } catch (err) {
+      console.error('Barcode render failed in popup', err);
+      // fallback: show code text if rendering fails
+      popupSvg.innerHTML = `<text x="10" y="20">${escapeHtml(ACTIVE_CODE)}</text>`;
+    }
+  }
+  document.getElementById('popupShort').innerText = ACTIVE_SHORT;
+  document.getElementById('popup').style.display = 'flex';
+}
+function hidePopup(){ document.getElementById('popup').style.display = 'none'; }
+function logout(){
+  fetch('/logout', { method:'POST' }).finally(()=>location.href='/login');
+}
+function save(id, btn){
+  const row = btn.closest('tr'); const inputs = row.querySelectorAll('input[data-f]'); const payload = {};
+  inputs.forEach(i=>payload[i.dataset.f] = i.type==='number' ? Number(i.value) : i.value);
+  safeFetchJson('/update-product/'+id, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+    .then(d=>{
+      if(d.error) alert('Update failed: '+d.error);
+      else alert(d.message || 'Updated');
+      load();
+    });
+}
+function del(id){ if(!confirm('Delete product?')) return; safeFetchJson('/delete-product/'+id, { method:'POST'}).then(d=>{ if(d.error) alert('Delete failed: '+d.error); else { alert(d.message || 'Deleted'); load(); }}); }
+
+/* Download PNG from popup SVG
+   Use Blob -> objectURL -> <img> to reliably rasterize SVG and create PNG.
+*/
+function downloadPopupBarcode(){
+  const svg = document.getElementById('popupBarcode');
+  if (!svg) return alert('No barcode to download');
+  const svgData = new XMLSerializer().serializeToString(svg);
+  const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = function(){
+    try {
+      const canvas = document.createElement('canvas');
+      // use natural size; if 0 fallback to fixed
+      const w = img.naturalWidth || 600;
+      const h = img.naturalHeight || 300;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = (ACTIVE_CODE || 'barcode') + '.png';
+      a.click();
+    } catch (err) {
+      console.error('Download failed', err);
+      alert('Failed to create PNG: ' + err.message);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+  img.onerror = function(e){
+    URL.revokeObjectURL(url);
+    alert('Unable to load SVG for download.');
+  };
+  img.src = url;
+}
+
+/* Print: create barcode SVG in parent (off-DOM), serialize and embed in print window.
+   Avoids relying on JsBarcode inside the new window (not available there).
+*/
+function printPopupBarcode(){
+  if (!ACTIVE_CODE) return alert('No barcode to print');
+  // create temporary SVG and render with JsBarcode
+  const tmpSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  try {
+    JsBarcode(tmpSvg, ACTIVE_CODE, { width:3, height:130, displayValue:true });
+  } catch (err) {
+    // fallback text
+    tmpSvg.innerHTML = `<text x="10" y="20">${escapeHtml(ACTIVE_CODE)}</text>`;
+  }
+  const svgHtml = new XMLSerializer().serializeToString(tmpSvg);
+  const html = `
+    <html>
+      <head>
+        <title>Print Barcode</title>
+        <meta charset="utf-8" />
+        <style>body{ display:flex; align-items:center; justify-content:center; height:100vh; margin:0; } .meta{ text-align:center; font-family: Arial, sans-serif; margin-top:10px; }</style>
+      </head>
+      <body>
+        ${svgHtml}
+        <div class="meta"><h3>${escapeHtml(ACTIVE_SHORT)}</h3></div>
+      </body>
+    </html>
+  `;
+  const win = window.open('', '_blank', 'width=500,height=700');
+  if (!win) return alert('Popup blocked. Allow popups to print.');
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  // Give browser a moment to render then trigger print
+  setTimeout(()=>{ win.focus(); try { win.print(); } catch(e){ console.warn('Print failed', e); } }, 300);
+}
+
+// --- Dashboard Metrics & Chart Load ---
+async function loadDashboard(){
+  const d = await safeFetchJson('/dashboard-summary');
+  if (d.error) {
+    console.warn('dashboard-summary failed', d.error);
+    // show graceful defaults
+    document.getElementById('metric-sales').innerText = 0;
+    document.getElementById('metric-revenue').innerText = '₹0';
+    document.getElementById('metric-unique').innerText = 0;
+    document.getElementById('metric-low').innerText = 0;
+    document.getElementById('top-products').innerHTML = '<div class="empty">No sales yet</div>';
+    document.getElementById('recent-sales').innerHTML = '<div class="empty">No recent sales</div>';
+    return;
+  }
+
+  const t = d.today || {};
+  document.getElementById('metric-sales').innerText = t.total_qty || 0;
+  document.getElementById('metric-revenue').innerText = '₹' + (t.total_amount || 0);
+  document.getElementById('metric-unique').innerText = t.unique_products || 0;
+  document.getElementById('metric-low').innerText = (d.low_stock?.length || 0);
+
+  const top = Array.isArray(d.top_products) ? d.top_products : [];
+  const maxQty = Math.max(...top.map(x=>x.qty || 0), 1);
+  const topBox = document.getElementById('top-products');
+  topBox.innerHTML = top.map(p=>`
+    <div class="list-row">
+      <div>
+        <div class="list-title">${escapeHtml(p.name || '')}</div>
+        <div class="list-sub">${escapeHtml(p.product_code || '')}</div>
+      </div>
+      <div class="bar">
+        <div class="bar-fill" style="width: ${((p.qty||0)/maxQty*100).toFixed(2)}%"></div>
+        <span class="bar-label">${p.qty||0}</span>
+      </div>
+    </div>
+  `).join('') || '<div class="empty">No sales yet</div>';
+
+  const recent = Array.isArray(d.recent_sales) ? d.recent_sales : [];
+  const recentBox = document.getElementById('recent-sales');
+  recentBox.innerHTML = recent.map(r=>`
+    <div class="list-row">
+      <div>
+        <div class="list-title">${escapeHtml(r.name || '')}</div>
+        <div class="list-sub">${escapeHtml(r.product_code || '')}</div>
+      </div>
+      <div class="list-meta">
+        <span>Qty: ${r.quantity||1}</span>
+        <span>₹${r.price||0}</span>
+        <span>${escapeHtml(r.ts || '')}</span>
+      </div>
+    </div>
+  `).join('') || '<div class="empty">No recent sales</div>';
+  
+  // --- Chart.js Initialization ---
+  // Destroy old chart if present to avoid duplicate Chart errors
+  if (salesChartInstance) {
+    try { salesChartInstance.destroy(); } catch(e){/*ignore*/ }
+    salesChartInstance = null;
+  }
+
+  const salesData = {
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: [12000, 19000, 30000, 17000, 28000, 22000, 35000], // Placeholder data
+      fill: true,
+      backgroundColor: 'rgba(6, 182, 212, 0.2)', // Light Cyan area
+      borderColor: getComputedStyle(document.documentElement).getPropertyValue('--color-secondary') || '#06b6d4',
+      tension: 0.3,
+      pointRadius: 5,
+      pointBackgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--color-secondary') || '#06b6d4'
+    }]
+  };
+  const ctx = document.getElementById('salesChart').getContext('2d');
+  salesChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: salesData,
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// Kick off both loads
+Promise.all([load(), loadDashboard()]);
+
+/* small helper */
+function escapeHtml(s){
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, function(m){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];
+  });
+}
+</script>
+</body>
+</html>

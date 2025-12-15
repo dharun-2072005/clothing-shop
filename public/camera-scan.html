@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Scan Product</title>
+
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+  #scanner-container { width: 360px; margin: 0 auto; }
+  #resultBox, #manualBox {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    text-align: left;
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+    gap: 6px 12px;
+    margin-top: 8px;
+  }
+  .result-label { color: var(--muted); font-size: 13px; }
+  .result-value { font-weight: 600; }
+  .pill.warn { background:#fff3cd; color:#b68000; border:1px solid #ffe59b; }
+</style>
+</head>
+
+<body>
+<div class="page narrow">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Employee / Admin</p>
+      <h1>Scan Product</h1>
+      <p class="subtitle">Use camera or upload barcode image. Manual search available.</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="location.href='/add-product'">Add Product</button>
+      <button class="danger ghost" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div id="scanner-container">
+      <div id="reader"></div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Result</p>
+          <h3>Product details</h3>
+        </div>
+      </div>
+      <div id="resultBox">
+        <div id="result">Scan a barcode or enter a short code.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Manual</p>
+          <h3>Search by short code</h3>
+        </div>
+      </div>
+      <div id="manualBox">
+        <input id="manualCode" placeholder="Example: P40600">
+        <button class="secondary" onclick="searchManual()">Search</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sounds -->
+<audio id="beepNormal" src="/beepShort.mp3" preload="auto"></audio>
+<audio id="beepLow" src="/beepShort.mp3" preload="auto"></audio>
+<audio id="beepShort" src="/beepShort.mp3" preload="auto"></audio>
+
+<script>
+function logout(){ fetch('/logout',{method:'POST'}).finally(()=>location.href='/login'); }
+
+let beepNormal = document.getElementById("beepNormal");
+let beepLow = document.getElementById("beepLow");
+let beepShort = document.getElementById("beepShort");
+
+function play(el){ try{ el.currentTime=0; el.play(); }catch(e){} }
+
+function showResult(data) {
+  if (data.error) {
+    result.innerHTML = `<b style="color:red">${data.error}</b>`;
+    return;
+  }
+
+  if (data.quantity < 10) play(beepLow);
+  else play(beepNormal);
+
+  result.innerHTML = `
+    <div class="result-grid">
+      <div><div class="result-label">Name</div><div class="result-value">${data.name}</div></div>
+      <div><div class="result-label">Size</div><div class="result-value">${data.size}</div></div>
+      <div><div class="result-label">Price</div><div class="result-value">₹${data.price}</div></div>
+      <div><div class="result-label">Remaining</div><div class="result-value">${data.quantity}</div></div>
+    </div>
+    ${data.warning ? `<div class="pill warn" style="margin-top:10px; display:inline-block;">${data.warning}</div>` : ''}
+  `;
+}
+
+function fetchScan(code) {
+  fetch("/scan-sale/" + code)
+    .then(r => r.json())
+    .then(showResult);
+}
+
+/* CAMERA SCANNER (new UI like ScanApp.org) */
+function startScanner() {
+  const html5QrcodeScanner = new Html5QrcodeScanner(
+    "reader",
+    {
+      fps: 10,
+      qrbox: { width: 260, height: 120 },
+      supportedScanTypes: [
+        Html5QrcodeScanType.SCAN_TYPE_CAMERA,
+        Html5QrcodeScanType.SCAN_TYPE_FILE
+      ]
+    }
+  );
+
+  html5QrcodeScanner.render(
+    (decodedText) => {
+      fetchScan(decodedText);
+    },
+    (err) => {
+      console.warn('Scan error', err);
+    }
+  );
+}
+
+startScanner();
+
+/* Manual short code */
+function searchManual(){
+  let code = manualCode.value.trim();
+  if (!code) return alert("Enter short code");
+  play(beepShort);
+  fetchScan(code);
+}
+</script>
+
+</body>
+</html>

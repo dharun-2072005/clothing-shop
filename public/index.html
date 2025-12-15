@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Add New Product</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <style>
+    #form { max-width:540px; margin:20px auto; background:#fff; padding:18px; border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,0.05); }
+    label { display:block; margin-bottom:8px; }
+    input { padding:8px; width:100%; box-sizing:border-box; margin-bottom:12px; }
+    #barcode { margin-top:14px; cursor:pointer; }
+    #popup { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:9999; }
+    #popup-card { width:320px; background:#fff; padding:18px; border-radius:8px; text-align:center; }
+  </style>
+</head>
+<body>
+
+<div class="page narrow">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Employee</p>
+      <h1>Add Product</h1>
+      <p class="subtitle">Create items and print barcodes instantly.</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="location.href='/camera-scan'">Scanner</button>
+      <button class="danger ghost" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <section class="form-card">
+    <div class="form-grid">
+      <label>Product Name <input id="name" placeholder="e.g. Blue Denim Shirt"></label>
+      <label>Size <input id="size" placeholder="e.g. M / 38"></label>
+      <label>Price <input id="price" type="number" placeholder="e.g. 999"></label>
+      <label>Quantity <input id="qty" type="number" placeholder="e.g. 25"></label>
+    </div>
+
+    <div class="form-actions">
+      <button class="secondary" onclick="generateBarcode()">Generate & Save</button>
+    </div>
+
+    <div id="preview" style="margin-top:12px;"></div>
+    <svg id="barcode"></svg>
+  </section>
+</div>
+
+<!-- popup -->
+<div id="popup" onclick="hidePopup()">
+  <div id="popup-card" onclick="event.stopPropagation()">
+    <svg id="popupBarcode"></svg>
+    <div id="popupShort" style="font-weight:700;margin-top:8px"></div>
+    <div style="margin-top:14px">
+      <button onclick="printPopupBarcode()">Print</button>
+      <button onclick="downloadPopupBarcode()">Download</button>
+      <button onclick="hidePopup()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let ACTIVE_CODE="", ACTIVE_SHORT="";
+
+function logout(){
+  fetch('/logout',{method:'POST'}).then(()=>location.href='/login');
+}
+
+function sanitizeCode(s){
+  return String(s).toUpperCase().replace(/\s+/g,"");
+}
+
+async function generateBarcode(){
+  const name = document.getElementById('name').value.trim();
+  const size = document.getElementById('size').value.trim();
+  const price = document.getElementById('price').value.trim();
+  const qty = Number(document.getElementById('qty').value.trim());
+
+  if(!name || !size || !price || !qty){
+    alert('Please fill all fields');
+    return;
+  }
+
+  const productCode = sanitizeCode(name + '-' + size + '-' + price);
+  const shortCode = (String(name[0] || '').toUpperCase() + size + price);
+
+  ACTIVE_CODE = productCode;
+  ACTIVE_SHORT = shortCode;
+
+  JsBarcode("#barcode", productCode, { format: "CODE128", width:2, height:70, displayValue:true });
+
+  preview.innerHTML = `<b>Barcode:</b> ${productCode}<br><b>Short Code:</b> ${shortCode}<br><small>Click barcode to open print/download</small>`;
+
+  document.getElementById('barcode').onclick = showPopup;
+
+  const res = await fetch('/add-product', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ product_code: productCode, short_code: shortCode, name, size, price, quantity: qty })
+  });
+  const data = await res.json();
+  alert(data.message || 'Saved');
+}
+
+// popup controls
+function showPopup(){
+  JsBarcode("#popupBarcode", ACTIVE_CODE, { width:2.4, height:110, displayValue:true });
+  document.getElementById('popupShort').innerText = ACTIVE_SHORT;
+  document.getElementById('popup').style.display = 'flex';
+}
+function hidePopup(){ document.getElementById('popup').style.display = 'none'; }
+
+function printPopupBarcode(){
+  const win = window.open('','_blank','width=400,height=600');
+  win.document.write(`<html><body style="text-align:center;padding:20px"><svg id="printSvg"></svg><h3>${ACTIVE_SHORT}</h3></body></html>`);
+  win.document.close();
+  setTimeout(()=>{ JsBarcode(win.document.querySelector('#printSvg'), ACTIVE_CODE, { width:3, height:140, displayValue:true }); win.print(); }, 200);
+}
+function downloadPopupBarcode(){
+  const svg = document.getElementById('popupBarcode');
+  const svgData = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.onload = function(){
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    canvas.getContext('2d').drawImage(img,0,0);
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = ACTIVE_CODE + '.png';
+    a.click();
+  };
+  img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+}
+</script>
+</body>
+</html>

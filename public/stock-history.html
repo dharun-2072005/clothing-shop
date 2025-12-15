@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Stock History</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Stock History</h1>
+      <p class="subtitle">Latest changes across your inventory.</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="location.href='/admin'">Dashboard</button>
+      <button class="ghost" onclick="location.href='/add-product'">Add Product</button>
+      <button class="ghost" onclick="location.href='/camera-scan'">Scanner</button>
+      <button class="secondary" onclick="sendWhatsapp()">Send to WhatsApp</button>
+      <button class="danger ghost" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Activity</p>
+        <h3>Recent events</h3>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Product</th>
+            <th>Action</th>
+            <th>Qty Change</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+async function load(){
+  const r = await fetch('/history');
+  const d = await r.json();
+  const actionLabel = (a) => {
+    switch(String(a||'').toUpperCase()){
+      case 'NEW_PRODUCT': return { text:'Product Added', cls:'chip green' };
+      case 'STOCK_ADDED': return { text:'Stock Added', cls:'chip blue' };
+      case 'STOCK_REDUCED': return { text:'Sold', cls:'chip orange' };
+      case 'PRODUCT_UPDATED': return { text:'Updated', cls:'chip' };
+      case 'PRODUCT_DELETED': return { text:'Deleted', cls:'chip red' };
+      default: return { text:a || 'Unknown', cls:'chip' };
+    }
+  };
+  const rows = (d.history || []).map(h => {
+    const a = actionLabel(h.action);
+    const qtyClass = (h.quantity_change||0) < 0 ? 'neg' : 'pos';
+    return `
+      <tr>
+        <td>${h.id}</td>
+        <td>${h.product_code}</td>
+        <td><span class="${a.cls}">${a.text}</span></td>
+        <td><span class="${qtyClass}">${h.quantity_change}</span></td>
+        <td>${h.time}</td>
+      </tr>
+    `;
+  }).join('');
+  document.getElementById('body').innerHTML = rows;
+}
+function logout(){
+  fetch('/logout',{method:'POST'}).then(()=>location.href='/login');
+}
+async function sendWhatsapp(){
+  const res = await fetch('/history/send', { method:'POST' });
+  const data = await res.json();
+  alert(data.message || data.error || 'Done');
+}
+load();
+</script>
+</body>
+</html>
